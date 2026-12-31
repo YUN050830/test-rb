@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>레이징불스 테스트</title>
+<meta name="theme-color" content="#8f1d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="레이징불스">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f3f1;color:#211e1c;font:17px/1.55 system-ui,-apple-system,sans-serif;word-break:keep-all}
+header{background:#8f1d22;color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 20px}
+h1{margin:0;font-size:22px}
+main{max-width:520px;margin:auto;padding:20px 20px calc(32px + env(safe-area-inset-bottom))}
+#result{padding:18px;border-radius:12px;background:#fff;border:2px solid #cfc9c3}
+#result.ok{background:#e6f4ea;border-color:#25733c}
+#result h2{margin:0 0 4px;font-size:20px}
+p{margin:0}
+section{margin-top:28px}
+section h2{font-size:17px;margin:0 0 8px}
+ol{margin:0;padding-left:24px}
+li{padding:4px 0}
+button{width:100%;min-height:52px;margin-top:16px;border:0;border-radius:12px;background:#8f1d22;color:#fff;font:600 17px system-ui,sans-serif}
+button:focus-visible{outline:3px solid #211e1c;outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+dt{color:#655e58}dd{margin:0;text-align:right}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>레이징불스 설치 테스트</h1></header>
+<main>
+<div id="result" role="status"><h2 id="title"></h2><p id="desc"></p></div>
+<button id="external" hidden>기본 브라우저로 열기</button>
+<button id="install" hidden>앱 설치</button>
+<section id="ios" hidden><h2>아이폰 설치 방법</h2><ol>
+<li>Safari에서 이 페이지를 엽니다.</li><li>공유 버튼을 누릅니다. 안 보이면 ⋯ 메뉴 안에 있습니다.</li><li>"홈 화면에 추가"를 누릅니다.</li><li>"추가"를 누르고, 홈 화면의 아이콘으로 엽니다.</li></ol></section>
+<section id="android" hidden><h2>안드로이드 설치 방법</h2><ol>
+<li>Chrome에서 이 페이지를 엽니다.</li><li>"앱 설치" 버튼을 누릅니다. 버튼이 없으면 메뉴(⋮)에서 "홈 화면에 추가"를 누릅니다.</li><li>홈 화면의 아이콘으로 엽니다.</li></ol></section>
+<section id="desktop" hidden><h2>휴대폰에서 열어주세요</h2><p>이 페이지 주소를 휴대폰으로 보내서 확인하세요.</p></section>
+<section><h2>기기 상태</h2><dl>
+<dt>기기</dt><dd id="s-os"></dd><dt>실행 방식</dt><dd id="s-mode"></dd><dt>오프라인 실행</dt><dd id="s-sw">확인 중</dd></dl></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const ua = navigator.userAgent;
+const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const android = /Android/.test(ua);
+const kakao = /KAKAOTALK/i.test(ua);
+const standaloneQuery = matchMedia('(display-mode: standalone)');
+let prompt = null;
+
+function render() {
+  const installed = standaloneQuery.matches || navigator.standalone === true;
+  $('result').className = installed ? 'ok' : '';
+  $('title').textContent = installed ? '성공! 앱으로 열렸어요' : kakao ? '카톡 안에서 열렸어요' : '아직 브라우저로 열려 있어요';
+  $('desc').textContent = installed ? '홈 화면 아이콘으로 실행됐고, 주소창 없이 보입니다.'
+    : kakao ? '설치하려면 먼저 기본 브라우저로 여세요.' : '홈 화면에 추가한 뒤 그 아이콘으로 다시 열어보세요.';
+  $('external').hidden = installed || !kakao;
+  $('install').hidden = installed || !prompt;
+  $('ios').hidden = installed || !ios;
+  $('android').hidden = installed || !android;
+  $('desktop').hidden = installed || ios || android;
+  $('s-os').textContent = ios ? '아이폰/아이패드' : android ? '안드로이드' : 'PC 또는 기타';
+  $('s-mode').textContent = installed ? '앱' : kakao ? '카카오톡' : '브라우저';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; render(); });
+addEventListener('appinstalled', () => { prompt = null; render(); });
+standaloneQuery.addEventListener('change', render);
+$('install').onclick = async () => { const p = prompt; prompt = null; await p.prompt(); render(); };
+$('external').onclick = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then(() => $('s-sw').textContent = '준비됨', () => $('s-sw').textContent = '실패');
+} else $('s-sw').textContent = '지원 안 됨';
+</script>
+</body>
+</html>
